@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our Love Story</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --maroon-deep: #2D0B0E;
+            --maroon-light: #5E191E;
+            --pink-glow: #ff758c;
+        }
+        body {
+            background: radial-gradient(circle, var(--maroon-light) 0%, var(--maroon-deep) 100%);
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            height: 100vh;
+        }
+        .cursive {
+            font-family: 'Dancing Script', cursive;
+            text-shadow: 0 0 15px rgba(255, 117, 140, 0.5);
+        }
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+        section {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.8s ease-in-out;
+            z-index: 10;
+            padding: 2rem;
+            text-align: center;
+        }
+        section.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .btn-glow {
+            background: linear-gradient(45deg, #ff4d6d, #ff758c);
+            box-shadow: 0 0 20px rgba(255, 77, 109, 0.4);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .btn-glow:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(255, 77, 109, 0.7);
+        }
+        .video-card {
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+        @keyframes floating {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+        }
+        .gift-box {
+            font-size: 5rem;
+            cursor: pointer;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .gift-box:hover {
+            transform: scale(1.2) rotate(5deg);
+        }
+        .music-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(0,0,0,0.3);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .grid-item {
+            transition: all 0.4s ease;
+            cursor: pointer;
+        }
+        .grid-item:hover {
+            transform: scale(1.05);
+            z-index: 2;
+            box-shadow: 0 0 30px rgba(255, 117, 140, 0.4);
+        }
+        #lightbox {
+            position: fixed;
+            top:0;
+            left:0;
+            width:100%;
+            height:100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        .song-info {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 1rem;
+            padding: 1.5rem 2rem;
+            border: 1px solid rgba(255,255,255,0.2);
+            margin-bottom: 2rem;
+        }
+        .song-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #ff758c;
+        }
+        .song-artist {
+            font-size: 1rem;
+            color: rgba(255,255,255,0.7);
+        }
+        .equalizer {
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 4px;
+            height: 30px;
+            margin-top: 1rem;
+        }
+        .bar {
+            width: 6px;
+            background: linear-gradient(to top, #ff4d6d, #ff758c);
+            border-radius: 3px;
+            animation: equalizer 0.5s ease-in-out infinite alternate;
+        }
+        .bar:nth-child(1) { height: 10px; animation-delay: 0s; }
+        .bar:nth-child(2) { height: 20px; animation-delay: 0.1s; }
+        .bar:nth-child(3) { height: 15px; animation-delay: 0.2s; }
+        .bar:nth-child(4) { height: 25px; animation-delay: 0.3s; }
+        .bar:nth-child(5) { height: 12px; animation-delay: 0.4s; }
+        @keyframes equalizer {
+            0% { height: 10px; }
+            100% { height: 25px; }
+        }
+        .equalizer.paused .bar {
+            animation-play-state: paused;
+            height: 5px !important;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div id="music-container" class="music-toggle" onclick="toggleMusic()">
+    <span id="music-icon">🔇</span>
+</div>
+
+<!-- Background Music - Dooron Dooron Song -->
+<audio id="bg-music" loop>
+
+    <source src="asset/song.mp3" type="audio/mpeg">
+   
+</audio>
+
+<!-- Intro Section -->
+<section id="section-1" class="active">
+    <div class="max-w-3xl w-full">
+        <div class="video-card bg-black rounded-3xl overflow-hidden aspect-video relative mb-8 floating">
+           
+            <img class="w-full h-full object-cover" 
+                 src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcW4zbzkxYWZ1bzRkYXp6bXkwdGp4aDZrOGIxbGM4cmxnM2k4OXY4bSZlcD12MV9naWZzX3RyZW5kaW5nJmN0PWc/MDJ9IbxxvDUQM/giphy.gif" 
+                 alt="My GIF">
+        </div>
+        <h1 class="cursive text-5xl md:text-7xl mb-4">Hey, My Love...</h1>
+        <p class="text-pink-200/80 text-xl font-light mb-8">I made something special just for you.</p>
+        <button onclick="nextSection(1)" class="btn-glow px-10 py-4 rounded-full font-semibold uppercase tracking-widest text-sm">
+            Enter Our World
+        </button>
+    </div>
+</section>
+
+<!-- Mood Section with Dooron Dooron Song -->
+<section id="section-2">
+    <div class="max-w-2xl">
+        <h2 class="cursive text-6xl mb-6">Setting the Mood</h2>
+        
+        <div class="song-info">
+            <div class="text-6xl mb-4">🎵</div>
+            <div class="song-title">Dooron Dooron</div>
+            <div class="song-artist">•Paresh Pahuja</div>
+            <div id="equalizer" class="equalizer paused">
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+            </div>
+        </div>
+        
+        <p class="text-xl italic mb-10 leading-relaxed text-pink-100">
+            "Vekhaan tenu, soneyo Kahaan tu Kahaan main Sochoon ke milni te bolaanga ki...<br>
+            In every heartbeat, there's a rhythm that only we understand."
+        </p>
+        <button onclick="startExperience()" class="btn-glow px-10 py-4 rounded-full font-semibold uppercase tracking-widest text-sm">
+            🎶 Play Music & Continue
+        </button>
+    </div>
+</section>
+
+<!-- Why You're Special Section -->
+<section id="section-3">
+    <div class="max-w-4xl grid md:grid-cols-2 gap-12 items-center">
+        <div class="rounded-2xl overflow-hidden shadow-2xl floating">
+            <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExdzVxODQ5ZndzMjBjMG9ucTBycGYyaWVkcXVncnl6emM2czRlazNmeiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/IzXiddo2twMmdmU8Lv/giphy.gif" alt="Romantic" class="w-full h-auto">
+        </div>
+        <div class="text-left">
+            <h2 class="cursive text-5xl mb-8">Why You're Special</h2>
+            <ul class="space-y-6">
+                <li class="flex items-center gap-4 text-lg">
+                    <span class="text-pink-400 text-2xl">✨</span>
+                    <span>Your smile lights up even my darkest days.</span>
+                </li>
+                <li class="flex items-center gap-4 text-lg">
+                    <span class="text-pink-400 text-2xl">💖</span>
+                    <span>The way you listen with your whole heart.</span>
+                </li>
+                <li class="flex items-center gap-4 text-lg">
+                    <span class="text-pink-400 text-2xl">🌟</span>
+                    <span>Your endless kindness and beautiful soul.</span>
+                </li>
+            </ul>
+            <button onclick="nextSection(3)" class="btn-glow mt-12 px-10 py-4 rounded-full font-semibold uppercase tracking-widest text-sm">
+                Almost There...
+            </button>
+        </div>
+    </div>
+</section>
+
+<!-- Gift Section -->
+<section id="section-4">
+    <div class="max-w-md">
+        <h2 class="cursive text-6xl mb-4">A Small Gift...</h2>
+        <p class="mb-12 text-pink-200">Click the box to open it</p>
+        <div class="gift-box mb-8" onclick="openGift()">🎁</div>
+    </div>
+</section>
+
+<!-- Celebration Section -->
+<section id="section-5">
+    <div class="max-w-3xl">
+        <div class="mb-8 text-8xl floating">🎂</div>
+        <h2 class="cursive text-7xl mb-6">Happy Birthday!</h2>
+        <p class="text-xl mb-10 leading-relaxed text-pink-100">
+            Every moment with you is a gift I never expected, but always hoped for. 
+            Here's to many more chapters in our beautiful book. I love you more than words can say.
+        </p>
+        <button onclick="nextSection(5)" class="btn-glow px-12 py-5 rounded-full font-bold uppercase tracking-widest">
+            Our Memories
+        </button>
+    </div>
+</section>
+<section id="section-6" style="overflow-y: auto; display: block; padding-top: 100px;">
+    <div class="max-w-5xl mx-auto mb-20">
+        <h2 class="cursive text-6xl mb-12">Our Beautiful Memories</h2>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-10 justify-items-center">
+            
+            <!-- Polaroid Item -->
+            <div class="polaroid" onclick="openLightbox(this.querySelector('img').src)">
+                <img src="https://images.unsplash.com/photo-1522673607200-1648835ce486?w=500&auto=format" alt="">
+                <div class="caption">Our First Date</div>
+            </div>
+
+            <div class="polaroid" onclick="openLightbox(this.querySelector('img').src)">
+                <img src="https://images.unsplash.com/photo-1494774157365-9e04c6720e47?w=500&auto=format" alt="">
+                <div class="caption">That Beautiful Day</div>
+            </div>
+
+            <div class="polaroid" onclick="openLightbox(this.querySelector('img').src)">
+                <img src="https://images.unsplash.com/photo-1516589174184-c6848463ea76?w=500&auto=format" alt="">
+                <div class="caption">My Favorite Smile</div>
+            </div>
+
+            <div class="polaroid" onclick="openLightbox(this.querySelector('img').src)">
+                <img src="https://images.unsplash.com/photo-1510337550647-e84f83e341ca?w=500&auto=format" alt="">
+                <div class="caption">Always Together</div>
+            </div>
+
+            <div class="polaroid" onclick="openLightbox(this.querySelector('img').src)">
+                <img src="https://images.unsplash.com/photo-1474552226712-ac0f0961a954?w=500&auto=format" alt="">
+                <div class="caption">Just Us Two</div>
+            </div>
+
+            <div class="polaroid" onclick="openLightbox(this.querySelector('img').src)">
+                <img src="https://images.unsplash.com/photo-1529634806980-85c3dd6d34ac?w=500&auto=format" alt="">
+                <div class="caption">Forever to Go...</div>
+            </div>
+
+        </div>
+
+        <div class="mt-20 pb-10">
+            <button onclick="resetStory()" class="text-pink-300 hover:text-white underline">Watch again from the start</button>
+        </div>
+    </div>
+</section>
+
+<style>
+.polaroid {
+    background: white;
+    padding: 10px 10px 30px 10px;
+    border: 1px solid #ddd;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    transform: rotate(-2deg);
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+    width: 90%;           /* responsive width for small screens */
+    max-width: 350px;     /* bigger size for larger screens */
+    text-align: center;
+}
+
+.polaroid img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-bottom: 1px solid #ddd;
+}
+
+.polaroid .caption {
+    margin-top: 10px;
+    font-family: 'Cursive', sans-serif;
+    font-size: 14px;
+    color: #333;
+}
+
+.polaroid:hover {
+    transform: rotate(0deg) scale(1.05);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+}
+</style>
+
+
+<!-- Lightbox -->
+<div id="lightbox" onclick="this.style.display='none'">
+    <img id="lightbox-img" src="" class="max-w-[90%] max-h-[90%] rounded-lg shadow-2xl">
+</div>
+
+<script>
+    // Particle Background System
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    class HeartParticle {
+        constructor() {
+            this.reset();
+        }
+        reset() {
+            this.x = Math.random() * canvas.width;
+            this.y = canvas.height + 20;
+            this.size = Math.random() * 15 + 5;
+            this.speedX = (Math.random() - 0.5) * 1.5;
+            this.speedY = -(Math.random() * 1 + 0.5);
+            this.opacity = Math.random() * 0.5 + 0.1;
+            this.fadeSpeed = 0.005;
+        }
+        draw() {
+            ctx.save();
+            ctx.globalAlpha = this.opacity;
+            ctx.fillStyle = '#ff758c';
+            ctx.beginPath();
+            const d = this.size;
+            ctx.moveTo(this.x, this.y + d / 4);
+            ctx.quadraticCurveTo(this.x, this.y, this.x + d / 4, this.y);
+            ctx.quadraticCurveTo(this.x + d / 2, this.y, this.x + d / 2, this.y + d / 4);
+            ctx.quadraticCurveTo(this.x + d / 2, this.y, this.x + d * 3/4, this.y);
+            ctx.quadraticCurveTo(this.x + d, this.y, this.x + d, this.y + d / 4);
+            ctx.quadraticCurveTo(this.x + d, this.y + d / 2, this.x + d / 2, this.y + d * 3/4);
+            ctx.quadraticCurveTo(this.x, this.y + d / 2, this.x, this.y + d / 4);
+            ctx.fill();
+            ctx.restore();
+        }
+        update() {
+            this.x += this.speedX;
+            this.y += this.speedY;
+            if (this.y < -20) this.reset();
+        }
+    }
+
+    function initParticles() {
+        for (let i = 0; i < 40; i++) {
+            particles.push(new HeartParticle());
+        }
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+            p.update();
+            p.draw();
+        });
+        requestAnimationFrame(animate);
+    }
+
+    initParticles();
+    animate();
+
+    // Navigation Logic
+    let currentSection = 1;
+    const totalSections = 6;
+    const audio = document.getElementById('bg-music');
+    const equalizer = document.getElementById('equalizer');
+
+    function nextSection(num) {
+        const current = document.getElementById(`section-${num}`);
+        const next = document.getElementById(`section-${num + 1}`);
+        if (next) {
+            current.classList.remove('active');
+            setTimeout(() => {
+                next.classList.add('active');
+            }, 400);
+        }
+    }
+
+    function startExperience() {
+        audio.play().then(() => {
+            document.getElementById('music-icon').innerText = '🎵';
+            equalizer.classList.remove('paused');
+        }).catch(err => {
+            console.log('Audio play failed:', err);
+            // Still continue even if audio fails
+        });
+        nextSection(2);
+    }
+
+    function toggleMusic() {
+        if (audio.paused) {
+            audio.play();
+            document.getElementById('music-icon').innerText = '🎵';
+            equalizer.classList.remove('paused');
+        } else {
+            audio.pause();
+            document.getElementById('music-icon').innerText = '🔇';
+            equalizer.classList.add('paused');
+        }
+    }
+
+    function openGift() {
+        const gift = document.querySelector('.gift-box');
+        gift.innerHTML = '✨';
+        gift.style.transform = 'scale(5) rotate(360deg)';
+        gift.style.opacity = '0';
+        setTimeout(() => {
+            nextSection(4);
+        }, 600);
+    }
+
+    function openLightbox(src) {
+        const lb = document.getElementById('lightbox');
+        const img = document.getElementById('lightbox-img');
+        img.src = src;
+        lb.style.display = 'flex';
+    }
+
+    function resetStory() {
+        document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+        document.getElementById('section-1').classList.add('active');
+        window.scrollTo(0,0);
+        // Reset gift box
+        const gift = document.querySelector('.gift-box');
+        gift.innerHTML = '🎁';
+        gift.style.transform = '';
+        gift.style.opacity = '1';
+    }
+
+    // Listen for audio events
+    audio.addEventListener('play', () => {
+        equalizer.classList.remove('paused');
+    });
+    
+    audio.addEventListener('pause', () => {
+        equalizer.classList.add('paused');
+    });
+</script>
+
+</body>
+</html>
