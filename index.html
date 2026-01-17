@@ -507,6 +507,14 @@
         equalizer.classList.add('paused');
     });
 </script>
+    <script>
+  // Disable right-click
+  document.addEventListener('contextmenu', function(e) {
+    e.preventDefault();
+    alert("Right-click is disabled on this page!"); // optional message
+  });
+</script>
 
 </body>
+
 </html>
